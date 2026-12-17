@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"time"
 
@@ -32,12 +33,24 @@ func refreshRejectCode(err error) (string, bool) {
 	return "", false
 }
 
+func missingGoogleConfigError(err error, account, alias string) error {
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	readonly := "auth-config google setup --grant readonly --account " + account
+	grant := GrantForAlias(alias)
+	if grant == "readonly" {
+		return fmt.Errorf("no Google config at %s; run '%s': %w", ConfigPath(), readonly, err)
+	}
+	return fmt.Errorf("no Google config at %s; run '%s' then 'auth-config google setup --grant %s --account %s': %w", ConfigPath(), readonly, grant, account, err)
+}
+
 // ClearRefreshToken removes the rejected refresh token for the given account
 // and alias. The access token is left alone; it may still be valid until Expiry.
 func ClearRefreshToken(account, alias string) error {
 	cfg, err := Load()
 	if err != nil {
-		return err
+		return missingGoogleConfigError(err, account, alias)
 	}
 	acct := cfg.FindAccount(account)
 	if acct == nil {
@@ -75,7 +88,7 @@ func AuthorizedTokenSource(ctx context.Context, config *oauth2.Config, tok *oaut
 func Client(ctx context.Context, account, alias string) (*http.Client, error) {
 	cfg, err := Load()
 	if err != nil {
-		return nil, err
+		return nil, missingGoogleConfigError(err, account, alias)
 	}
 	acct := cfg.FindAccount(account)
 	if acct == nil {
@@ -105,7 +118,7 @@ func Client(ctx context.Context, account, alias string) (*http.Client, error) {
 func ForceRefresh(ctx context.Context, account, alias string) (*TokenEntry, error) {
 	cfg, err := Load()
 	if err != nil {
-		return nil, err
+		return nil, missingGoogleConfigError(err, account, alias)
 	}
 	acct := cfg.FindAccount(account)
 	if acct == nil {

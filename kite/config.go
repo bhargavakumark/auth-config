@@ -50,6 +50,9 @@ func ConfigPath() string {
 func Load() (*Config, error) {
 	data, err := os.ReadFile(ConfigPath())
 	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("reading kite config %s: %w; run 'auth-config kite setup'", ConfigPath(), err)
+		}
 		return nil, fmt.Errorf("reading kite config: %w", err)
 	}
 	var cfg Config
