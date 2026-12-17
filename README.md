@@ -55,4 +55,4 @@ Console cookie browser capture needs the Tampermonkey script in `scripts/zerodha
 
 ## Library
 
-Use `googleauth.Client(ctx, account, alias)` to get an `*http.Client` for a stored Google token. Use `kite.Load()` for Kite credentials.
+Use `googleauth.Client(ctx, account, alias)` to get an `*http.Client` for a stored Google token. Use `kite.Load()` for Kite credentials and `kite.EnsureAccessToken()` to return today's UTC access token or run the Kite login flow and save a new one.
