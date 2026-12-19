@@ -139,18 +139,29 @@ func TestSetupConsoleCookieFlowManualPaste(t *testing.T) {
 }
 
 func TestSetupConsoleCookieFlowManualPasteKeepsFinalLineAtEOF(t *testing.T) {
-	testConfig(t)
-	var out bytes.Buffer
-	err := SetupConsoleCookieFlow(SetupOptions{
-		NoConsoleCapture: true,
-		In:               strings.NewReader("header=one"),
-		Out:              &out,
-	})
-	if err != nil {
-		t.Fatalf("SetupConsoleCookieFlow() error = %v", err)
-	}
-	if got := LoadConsoleCookie(); got != "header=one" {
-		t.Errorf("LoadConsoleCookie() = %q, want final line without newline", got)
+	for _, tc := range []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "single line", in: "header=one", want: "header=one"},
+		{name: "multiple lines", in: "header=one\nheader=two", want: "header=oneheader=two"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testConfig(t)
+			var out bytes.Buffer
+			err := SetupConsoleCookieFlow(SetupOptions{
+				NoConsoleCapture: true,
+				In:               strings.NewReader(tc.in),
+				Out:              &out,
+			})
+			if err != nil {
+				t.Fatalf("SetupConsoleCookieFlow() error = %v", err)
+			}
+			if got := LoadConsoleCookie(); got != tc.want {
+				t.Errorf("LoadConsoleCookie() = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
