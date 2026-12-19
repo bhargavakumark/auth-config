@@ -138,6 +138,22 @@ func TestSetupConsoleCookieFlowManualPaste(t *testing.T) {
 	}
 }
 
+func TestSetupConsoleCookieFlowManualPasteKeepsFinalLineAtEOF(t *testing.T) {
+	testConfig(t)
+	var out bytes.Buffer
+	err := SetupConsoleCookieFlow(SetupOptions{
+		NoConsoleCapture: true,
+		In:               strings.NewReader("header=one"),
+		Out:              &out,
+	})
+	if err != nil {
+		t.Fatalf("SetupConsoleCookieFlow() error = %v", err)
+	}
+	if got := LoadConsoleCookie(); got != "header=one" {
+		t.Errorf("LoadConsoleCookie() = %q, want final line without newline", got)
+	}
+}
+
 func TestLoadMissingConfigIncludesSetupHint(t *testing.T) {
 	testConfig(t)
 	_, err := Load()

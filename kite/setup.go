@@ -187,14 +187,13 @@ func readMultiline(reader *bufio.Reader) string {
 	var lines []string
 	for {
 		line, err := reader.ReadString('\n')
-		if err != nil {
-			break
-		}
 		line = strings.TrimRight(line, "\r\n")
-		if line == "" {
+		if line != "" {
+			lines = append(lines, line)
+		}
+		if err != nil || line == "" {
 			break
 		}
-		lines = append(lines, line)
 	}
 	return strings.Join(lines, "")
 }
