@@ -8,6 +8,9 @@ import (
 // generateAccessToken is a variable so tests can avoid the browser flow.
 var generateAccessToken = GenerateAccessToken
 
+// generateAccessTokenNoInput is a variable so tests can avoid the browser flow.
+var generateAccessTokenNoInput = GenerateAccessTokenNoInput
+
 // AccessTokenFromToday reports whether the config has an access token
 // timestamped on the current UTC day.
 func (c *Config) AccessTokenFromToday() bool {
@@ -24,6 +27,16 @@ func (c *Config) AccessTokenFromToday() bool {
 // key/secret, saves the new token, and returns it. It never falls back to a
 // stale token; every error is returned to the caller.
 func EnsureAccessToken() (string, error) {
+	return ensureAccessToken(generateAccessToken)
+}
+
+// EnsureAccessTokenNoInput is EnsureAccessToken with a login flow that never
+// waits on stdin for a request token.
+func EnsureAccessTokenNoInput() (string, error) {
+	return ensureAccessToken(generateAccessTokenNoInput)
+}
+
+func ensureAccessToken(login func(apiKey, apiSecret string) (string, error)) (string, error) {
 	cfg, err := Load()
 	if err != nil {
 		return "", err
@@ -36,7 +49,7 @@ func EnsureAccessToken() (string, error) {
 	}
 
 	fmt.Println("Access token not found or invalid. Generating new access token...")
-	accessToken, err := generateAccessToken(cfg.APIKey, cfg.APISecret)
+	accessToken, err := login(cfg.APIKey, cfg.APISecret)
 	if err != nil {
 		return "", fmt.Errorf("generating Kite access token: %w", err)
 	}

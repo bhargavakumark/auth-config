@@ -20,6 +20,16 @@ import (
 // access token. It falls back to manual request-token entry when the callback
 // cannot be used.
 func GenerateAccessToken(apiKey, apiSecret string) (string, error) {
+	return generateAccessTokenFlow(apiKey, apiSecret, true)
+}
+
+// GenerateAccessTokenNoInput is GenerateAccessToken without the manual stdin
+// fallback, for callers with no terminal to type a request token into.
+func GenerateAccessTokenNoInput(apiKey, apiSecret string) (string, error) {
+	return generateAccessTokenFlow(apiKey, apiSecret, false)
+}
+
+func generateAccessTokenFlow(apiKey, apiSecret string, allowManual bool) (string, error) {
 	tempKc := kiteconnect.New(apiKey)
 	redirectURL := "http://localhost:9901/callback"
 
@@ -109,12 +119,15 @@ func GenerateAccessToken(apiKey, apiSecret string) (string, error) {
 		server.Shutdown(ctx)
 	case err := <-errorChan:
 		server.Shutdown(context.Background())
-		if strings.Contains(err.Error(), "redirect_uri_not_configured") {
+		if strings.Contains(err.Error(), "redirect_uri_not_configured") && allowManual {
 			return generateAccessTokenManual(apiKey, apiSecret, loginURL)
 		}
 		return "", fmt.Errorf("authorization error: %w", err)
 	case <-time.After(5 * time.Minute):
 		server.Shutdown(context.Background())
+		if !allowManual {
+			return "", fmt.Errorf("authorization timeout: no callback received within 5 minutes")
+		}
 		return generateAccessTokenManual(apiKey, apiSecret, loginURL)
 	}
 

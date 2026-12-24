@@ -18,6 +18,7 @@ func Execute() error {
 }
 
 func init() {
+	rootCmd.AddCommand(newCheckCmd())
 	rootCmd.AddCommand(newGoogleCmd())
 	rootCmd.AddCommand(newKiteCmd())
 	rootCmd.AddCommand(newShowCmd())
