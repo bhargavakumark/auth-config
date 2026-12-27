@@ -2,14 +2,12 @@ package cmd
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
 
 	"github.com/bhargavakumark/auth-config/googleauth"
-	"github.com/bhargavakumark/auth-config/kite"
 )
 
 func newCheckCmd() *cobra.Command {
@@ -21,12 +19,10 @@ func newCheckCmd() *cobra.Command {
 }
 
 func runCheck(cmd *cobra.Command, args []string) error {
-	googleErr := googleauth.Check(context.Background(), googleauth.CheckOptions{
+	if err := googleauth.Check(context.Background(), googleauth.CheckOptions{
 		In:  os.Stdin,
 		Out: os.Stdout,
-	})
-	kiteErr := kite.Check(os.Stdout)
-	if err := errors.Join(googleErr, kiteErr); err != nil {
+	}); err != nil {
 		return err
 	}
 	fmt.Println("all credentials ok")
